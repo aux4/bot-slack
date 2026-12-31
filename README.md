@@ -1,0 +1,48 @@
+# aux4/bot-slack
+
+Connect Slack direct messages and app mentions to an [aux4/bot](https://github.com/aux4/bot) worker. The adapter verifies signed Slack Events requests and uses [community/slack](https://github.com/aux4-community/slack) for replies and file downloads.
+
+## Add a Slack channel
+
+```sh
+aux4 aux4 pkger install aux4/bot-slack
+```
+
+Merge this example into an existing bot service. Keep the existing queue, database and other channels. Replace the echo command with your agent command and the example user ID with your Slack member ID.
+
+```yaml
+config:
+  api:
+    "POST /{channel}/{bot}/webhook":
+      command: aux4 bot ingest --configFile config.yaml --config bot
+      public: true
+  bot:
+    channels: [slack]
+    bots:
+      support:
+        channel: slack
+        command: cat
+        credentialsFile: /run/secrets/support.json
+        allowedUsers: ["U123EXAMPLE"]
+```
+
+Use the private app JSON saved by community/slack after installation. It must contain installationToken and signingSecret. Its workspace and appId fields restrict events to that installation. Mount it read-only for both the API and worker. Alternatively, replace credentialsFile with the following secret references.
+
+```yaml
+        signingSecret: ${SLACK_SIGNING_SECRET}
+        token: ${SLACK_BOT_TOKEN}
+        teamId: T123EXAMPLE
+        appId: A123EXAMPLE
+```
+
+A community/slack bot login file can replace token via tokenFile. No interactive login runs in the worker. Keep credentials out of source control. Use allowedChannels to restrict conversation IDs and botUserId to identify the bot's own mentions. Omitting an allowlist permits all IDs in that category. An empty list permits none.
+
+## Connect Slack Events
+
+Start the bot API, queue and worker. Set the Slack app's Events request URL to the public HTTPS route ending in /slack/support/webhook, including any API prefix. Preserve the original request body and Slack signature headers. The adapter answers signed URL verification requests immediately.
+
+Subscribe to message.im with im:history for DMs and optionally app_mention with app_mentions:read for mentions. Grant chat:write for replies and files:read for attachments. Reinstall after changing scopes. Invite the app to channels where it should respond.
+
+A new DM receives a direct reply. Mentions start a thread and existing threads keep their parent timestamp. Bot posts, edits and unrelated channel messages are ignored. The engine deduplicates retries by event ID. The typing hook is a no-op.
+
+This package supplies the channel hooks. It does not provision a Cloud service or modify the Slack app's subscriptions.

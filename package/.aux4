@@ -1,0 +1,104 @@
+{
+  "scope": "aux4",
+  "name": "bot-slack",
+  "version": "0.1.0",
+  "license": "Apache-2.0",
+  "description": "Slack channel adapter for aux4/bot powered by community/slack",
+  "git": "https://github.com/aux4/bot-slack",
+  "tags": [
+    "bot",
+    "slack",
+    "webhook"
+  ],
+  "dependencies": [
+    "aux4/bot@>=0.2.8",
+    "community/slack@>=1.0.2"
+  ],
+  "profiles": [
+    {
+      "name": "bot",
+      "commands": [
+        {
+          "name": "slack",
+          "execute": [
+            "profile:bot:slack"
+          ],
+          "help": {
+            "text": "Slack channel for aux4/bot"
+          }
+        }
+      ]
+    },
+    {
+      "name": "bot:slack",
+      "commands": [
+        {
+          "name": "verify",
+          "private": true,
+          "noHooks": true,
+          "execute": [
+            "stdin:${packageDir}/aux4-bot-slack verify"
+          ],
+          "help": {
+            "text": "Verify Slack signatures and answer the URL challenge"
+          }
+        },
+        {
+          "name": "ingest-parse",
+          "private": true,
+          "noHooks": true,
+          "execute": [
+            "stdin:${packageDir}/aux4-bot-slack ingest-parse"
+          ],
+          "help": {
+            "text": "Normalize direct messages and app mentions"
+          }
+        },
+        {
+          "name": "typing",
+          "private": true,
+          "noHooks": true,
+          "execute": [
+            "stdin:${packageDir}/aux4-bot-slack typing"
+          ],
+          "help": {
+            "text": "Acknowledge the optional typing hook"
+          }
+        },
+        {
+          "name": "download",
+          "private": true,
+          "noHooks": true,
+          "execute": [
+            "stdin:${packageDir}/aux4-bot-slack download"
+          ],
+          "help": {
+            "text": "Download one private Slack attachment"
+          }
+        },
+        {
+          "name": "format",
+          "private": true,
+          "noHooks": true,
+          "execute": [
+            "stdin:${packageDir}/aux4-bot-slack format"
+          ],
+          "help": {
+            "text": "Convert Markdown to Slack mrkdwn"
+          }
+        },
+        {
+          "name": "send",
+          "private": true,
+          "noHooks": true,
+          "execute": [
+            "stdin:${packageDir}/aux4-bot-slack send"
+          ],
+          "help": {
+            "text": "Post a reply through community/slack"
+          }
+        }
+      ]
+    }
+  ]
+}

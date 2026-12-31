@@ -1,0 +1,25 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches-ignore: [main, dev]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - run: go vet ./...
+      - run: go test -race ./...
+      - uses: aux4/action@v1
+        with:
+          command: lint
+          strict: 'true'
+      - uses: aux4/action@v1
+        with:
+          command: test
+          build_command: aux4 builder linux
