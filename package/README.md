@@ -21,7 +21,7 @@ config:
     bots:
       support:
         channel: slack
-        command: cat
+        command: echo
         credentialsFile: /run/secrets/support.json
         allowedUsers: ["U123EXAMPLE"]
 ```
