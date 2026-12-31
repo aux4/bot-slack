@@ -1,0 +1,120 @@
+{
+  "type": "object",
+  "properties": {},
+  "cloud": {
+    "botProviders": [
+      {
+        "channel": "slack",
+        "title": "Slack",
+        "color": "#773c7d",
+        "helpUrl": "https://api.slack.com/apps",
+        "helpLabel": "Slack app settings",
+        "modes": [
+          {
+            "action": "create",
+            "label": "Create a new Slack bot",
+            "submit": "Continue to Slack"
+          },
+          {
+            "action": "connect",
+            "label": "Connect an existing app",
+            "submit": "Continue to Slack",
+            "description": "Copy the credentials from Basic Information in your Slack app settings."
+          }
+        ],
+        "fields": [
+          {
+            "key": "name",
+            "label": "Bot name",
+            "kind": "text",
+            "mode": "create",
+            "maxLength": 35
+          },
+          {
+            "key": "appId",
+            "label": "Slack app ID",
+            "kind": "text",
+            "mode": "connect"
+          },
+          {
+            "key": "clientId",
+            "label": "Client ID",
+            "kind": "text",
+            "mode": "connect"
+          },
+          {
+            "key": "clientSecret",
+            "label": "Client secret",
+            "kind": "password",
+            "mode": "connect"
+          },
+          {
+            "key": "signingSecret",
+            "label": "Signing secret",
+            "kind": "password",
+            "mode": "connect"
+          },
+          {
+            "key": "replace",
+            "label": "Move this app’s existing event URL to this VM",
+            "kind": "toggle",
+            "mode": "connect",
+            "optional": true
+          },
+          {
+            "key": "workspace",
+            "label": "Workspace ID (optional)",
+            "kind": "text",
+            "optional": true
+          },
+          {
+            "key": "icon",
+            "label": "Icon URL (optional)",
+            "kind": "url",
+            "optional": true
+          },
+          {
+            "key": "dm",
+            "label": "Direct messages",
+            "kind": "toggle",
+            "optional": true,
+            "checked": true
+          },
+          {
+            "key": "mentions",
+            "label": "Channel mentions",
+            "kind": "toggle",
+            "optional": true
+          },
+          {
+            "key": "everyone",
+            "label": "Allow all workspace members",
+            "kind": "toggle",
+            "optional": true,
+            "local": true
+          },
+          {
+            "key": "allowedUsers",
+            "label": "Allowed Slack member IDs",
+            "kind": "list",
+            "hideWhen": "everyone",
+            "hint": "Separate member IDs with commas."
+          },
+          {
+            "key": "configurationToken",
+            "label": "Slack app configuration token",
+            "kind": "password",
+            "hint": "Used only during setup."
+          }
+        ],
+        "webhook": {
+          "name": "slack",
+          "preset": "slack",
+          "command": "cloud-bot slack",
+          "payloadFormat": "envelope",
+          "async": true
+        }
+      }
+    ]
+  }
+}

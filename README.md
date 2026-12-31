@@ -46,3 +46,7 @@ Subscribe to message.im with im:history for DMs and optionally app_mention with 
 A new DM receives a direct reply. Mentions start a thread and existing threads keep their parent timestamp. Bot posts, edits and unrelated channel messages are ignored. The engine deduplicates retries by event ID. The typing hook is a no-op.
 
 This package supplies the channel hooks. It does not provision a Cloud service or modify the Slack app's subscriptions.
+
+## Cloud configuration
+
+The cloud.botProviders section of config.spec.yaml supplies the Slack setup form and signed webhook declaration to aux4/cloud-bot. Select a new or existing Slack app in the Bots screen. The host supplies the agent selector. Credential values are collected during setup and never stored in the schema.
