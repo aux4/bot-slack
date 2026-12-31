@@ -50,3 +50,5 @@ This package supplies the channel hooks. It does not provision a Cloud service o
 ## Cloud configuration
 
 The cloud.botProviders section of config.spec.yaml supplies the Slack setup form and signed webhook declaration to aux4/cloud-bot. Select a new or existing Slack app in the Bots screen. The host supplies the agent selector. Credential values are collected during setup and never stored in the schema.
+
+Cloud requires explicit workspace-wide access or a list of permitted member IDs. Optionally restrict conversation IDs as well. Changing the access settings takes effect on subsequent deliveries.

@@ -91,20 +91,30 @@
             "label": "Allow all workspace members",
             "kind": "toggle",
             "optional": true,
-            "local": true
+            "editable": true
           },
           {
             "key": "allowedUsers",
             "label": "Allowed Slack member IDs",
             "kind": "list",
             "hideWhen": "everyone",
-            "hint": "Separate member IDs with commas."
+            "hint": "Separate member IDs with commas.",
+            "editable": true
+          },
+          {
+            "key": "allowedChannels",
+            "kind": "list",
+            "label": "Allowed conversation IDs (optional)",
+            "optional": true,
+            "hint": "Include DM IDs if restricting conversations.",
+            "editable": true
           },
           {
             "key": "configurationToken",
             "label": "Slack app configuration token",
             "kind": "password",
-            "hint": "Used only during setup."
+            "hint": "Used only during setup.",
+            "disconnect": true
           }
         ],
         "webhook": {
