@@ -1,7 +1,7 @@
 {
   "scope": "aux4",
   "name": "bot-slack",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "license": "Apache-2.0",
   "description": "Slack channel adapter for aux4/bot powered by community/slack",
   "git": "https://github.com/aux4/bot-slack",
