@@ -35,9 +35,13 @@ func TestContextIntegration(t *testing.T) {
 		w.Header().Set("Content-Type", "application/json")
 		switch r.URL.Path {
 		case "/api/users.info":
+			if r.FormValue("user") == "U2" {
+				fmt.Fprint(w, `{"ok":true,"user":{"id":"U2","profile":{"display_name":"Robin"}}}`)
+				return
+			}
 			fmt.Fprint(w, `{"ok":true,"user":{"id":"U1","profile":{"display_name":"Jess","email":"private"}}}`)
 		case "/api/conversations.replies":
-			if r.FormValue("ts") != "123.111" || r.FormValue("channel") != "D1" {
+			if r.FormValue("ts") != "123.111" || (r.FormValue("channel") != "D1" && r.FormValue("channel") != "C1") {
 				t.Error("thread mismatch")
 			}
 			fmt.Fprint(w, `{"ok":true,"messages":[{"ts":"123.111","user":"U1","text":"parent"},{"ts":"123.222","thread_ts":"123.111","user":"U2","text":"forbidden"},{"ts":"123.333","thread_ts":"123.111","user":"U3","bot_id":"B3","text":"earlier answer"},{"ts":"123.444","thread_ts":"123.111","user":"U1","text":"current"}]}`)
@@ -67,6 +71,15 @@ func TestContextIntegration(t *testing.T) {
 	s := string(data)
 	if !strings.Contains(s, "Jess") || !strings.Contains(s, "parent") || !strings.Contains(s, "earlier answer") || strings.Contains(s, "private") || strings.Contains(s, "forbidden") || strings.Count(s, "current") != 1 {
 		t.Error(s)
+	}
+	in.RawBody = strings.NewReplacer(`"type":"message"`, `"type":"app_mention"`, `"channel":"D1"`, `"channel":"C1"`).Replace(in.RawBody)
+	data, _ = json.Marshal(in.events())
+	if !strings.Contains(string(data), "Robin (U2)") || !strings.Contains(string(data), "Jess (U1)") {
+		t.Errorf("missing channel participants %s", data)
+	}
+	in.RawBody = strings.Replace(in.RawBody, `"user":"U1"`, `"user":"U2"`, 1)
+	if len(in.events()) != 0 {
+		t.Error("quoted participant must not be able to trigger a reply")
 	}
 	in.ChatID = "D1"
 	in.ThreadID = "123.111"

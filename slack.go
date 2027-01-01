@@ -34,7 +34,11 @@ func (b config) slack(args ...string) ([]byte, error) {
 	if file == "" {
 		return nil, errors.New("Slack bot credentials required")
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	timeout := 60 * time.Second
+	if len(args) > 0 && (args[0] == "user" || (len(args) > 2 && args[2] == "replies")) {
+		timeout = 6 * time.Second
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
 	args = append(args, "--as", "bot", "--tokenFile", file)
 	cmd := exec.CommandContext(ctx, "aux4", append([]string{"slack"}, args...)...)

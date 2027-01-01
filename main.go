@@ -179,10 +179,11 @@ func (in input) events() []object {
 	}
 	result := object{"key": d.ID, "kind": "message", "chatId": e.Channel, "userId": e.User, "text": text, "files": files}
 	if b.IncludeContext {
-		result["sender"] = b.sender(d.Team, e.User)
-		context := object{"senderId": e.User}
+		sender := b.sender(d.Team, e.User)
+		result["sender"] = sender
+		context := object{"senderId": e.User, "displayName": sender["displayName"]}
 		if e.Thread != "" && timestamp.MatchString(e.Ts) && e.Ts != thread {
-			context["thread"] = b.threadContext(e.Channel, thread, e.Ts)
+			context["thread"] = b.threadContext(d.Team, e.Channel, thread, e.Ts, e.User, sender)
 		}
 		if len(e.Files) > 0 {
 			names := []string{}

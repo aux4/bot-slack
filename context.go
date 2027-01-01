@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"strings"
+	"sync"
 	"unicode"
 )
 
@@ -53,7 +54,7 @@ type message struct {
 	Bot                     string `json:"bot_id"`
 }
 
-func (b config) threadContext(channel, root, current string) object {
+func (b config) threadContext(team, channel, root, current, senderID string, sender object) object {
 	data, err := b.slack("channel", "message", "replies", "--channel", channel, "--ts", root)
 	var response struct {
 		OK       bool
@@ -71,7 +72,7 @@ func (b config) threadContext(channel, root, current string) object {
 		author := m.User
 		if b.BotUserID != "" && author == b.BotUserID {
 			author = "assistant"
-		} else if m.Bot != "" || !userID.MatchString(author) || !allowed(b.AllowedUsers, author) {
+		} else if m.Bot != "" || !userID.MatchString(author) || (channel[0] == 'D' && !allowed(b.AllowedUsers, author)) {
 			continue
 		}
 		chars := []rune(m.Text)
@@ -80,6 +81,38 @@ func (b config) threadContext(channel, root, current string) object {
 	if len(prior) > 10 {
 		prior = append(prior[:1], prior[len(prior)-9:]...)
 		response.More = true
+	}
+	// The triggering user was already authorized. A different member's
+	// message in this same thread is quoted context only, never a new request.
+	names := map[string]any{senderID: sender["displayName"]}
+	var pending []string
+	for _, item := range prior {
+		id := item["author"].(string)
+		if _, found := names[id]; found || id == "assistant" {
+			continue
+		}
+		names[id] = id
+		pending = append(pending, id)
+	}
+	results := make([]object, len(pending))
+	var wg sync.WaitGroup
+	slots := make(chan struct{}, 3)
+	for i, id := range pending {
+		slots <- struct{}{}
+		wg.Add(1)
+		go func() { defer wg.Done(); defer func() { <-slots }(); results[i] = b.sender(team, id) }()
+	}
+	wg.Wait()
+	for i, id := range pending {
+		names[id] = results[i]["displayName"]
+	}
+	for _, item := range prior {
+		id := item["author"].(string)
+		if id == "assistant" {
+			item["botUserId"] = b.BotUserID
+			continue
+		}
+		item["displayName"] = names[id]
 	}
 	return object{"messages": prior, "partial": response.More}
 }

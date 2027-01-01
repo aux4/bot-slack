@@ -55,6 +55,6 @@ Cloud requires explicit workspace-wide access or a list of permitted member IDs.
 
 ## Sender, threads and files
 
-Set `includeContext` to true to look up the sender and fetch earlier messages for a thread reply. The adapter includes the Slack member ID even if the name lookup fails. Context includes the root and up to nine other permitted messages from the returned page. A missing scope or partial page is reported in the context. Only the current authorized message can trigger the agent.
+Set `includeContext` to true to look up the sender and fetch earlier messages for a thread reply. The adapter includes the Slack member ID even if the name lookup fails. Context includes the root and up to nine other permitted messages from the returned page. A missing scope or partial page is reported in the context. In channels each included human message carries its own Slack member ID and available name, including comments by others in the thread. The allowlist controls who can invoke the agent. Earlier comments are quoted context only. Ordinary unmentioned channel messages do not trigger the bot.
 
 Set `allowFileReplies` to true to turn fenced blocks with a language tag such as `file:summary.csv` into Slack attachments. Put the generated file content inside the fence and leave the comment outside. The adapter posts up to five files to the original destination, using the thread parent when present. File names cannot select local paths.
