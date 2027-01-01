@@ -41,7 +41,7 @@ A community/slack bot login file can replace token via tokenFile. No interactive
 
 Start the bot API, queue and worker. Set the Slack app's Events request URL to the public HTTPS route ending in /slack/support/webhook, including any API prefix. Preserve the original request body and Slack signature headers. The adapter answers signed URL verification requests immediately.
 
-Subscribe to message.im with im:history for DMs and optionally app_mention with app_mentions:read for mentions. Grant chat:write for replies and files:read for attachments. Reinstall after changing scopes. Invite the app to channels where it should respond.
+Subscribe to message.im with im:history for DMs and optionally app_mention with app_mentions:read for mentions. Grant chat:write for replies, users:read for names, files:read for downloads and files:write for uploads. Channel thread history also needs channels:history or groups:history and conversation access. Reinstall after changing scopes. Invite the app to channels where it should respond.
 
 A new DM receives a direct reply. Mentions start a thread and existing threads keep their parent timestamp. Bot posts, edits and unrelated channel messages are ignored. The engine deduplicates retries by event ID. The typing hook is a no-op.
 
@@ -52,3 +52,9 @@ This package supplies the channel hooks. It does not provision a Cloud service o
 The cloud.botProviders section of config.spec.yaml supplies the Slack setup form and signed webhook declaration to aux4/cloud-bot. Select a new or existing Slack app in the Bots screen. The host supplies the agent selector. Credential values are collected during setup and never stored in the schema.
 
 Cloud requires explicit workspace-wide access or a list of permitted member IDs. Optionally restrict conversation IDs as well. Changing the access settings takes effect on subsequent deliveries.
+
+## Sender, threads and files
+
+Set `includeContext` to true to look up the sender and fetch earlier messages for a thread reply. The adapter includes the Slack member ID even if the name lookup fails. Context includes the root and up to nine other permitted messages from the returned page. A missing scope or partial page is reported in the context. Only the current authorized message can trigger the agent.
+
+Set `allowFileReplies` to true to turn fenced blocks with a language tag such as `file:summary.csv` into Slack attachments. Put the generated file content inside the fence and leave the comment outside. The adapter posts up to five files to the original destination, using the thread parent when present. File names cannot select local paths.

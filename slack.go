@@ -90,6 +90,16 @@ func (in input) send() (object, error) {
 	if in.ThreadID != "" && !timestamp.MatchString(in.ThreadID) {
 		return nil, errors.New("invalid Slack thread timestamp")
 	}
+	if len(in.Files) == 0 {
+		in.Files = in.Formatted.Files
+	}
+	if len(in.Files) > 0 {
+		result, err := in.upload()
+		if err == nil || len(in.Formatted.Files) == 0 {
+			return result, err
+		}
+		in.Text = "I could not attach the file. Check the bot’s file permissions and try again."
+	}
 	if strings.TrimSpace(in.Text) == "" {
 		return nil, errors.New("empty Slack message")
 	}
