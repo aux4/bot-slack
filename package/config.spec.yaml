@@ -110,6 +110,12 @@
             "editable": true
           },
           {
+            "key": "reactions",
+            "label": "Send and receive reactions",
+            "kind": "toggle",
+            "optional": true
+          },
+          {
             "key": "configurationToken",
             "label": "Slack app configuration token",
             "kind": "password",

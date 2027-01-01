@@ -94,6 +94,14 @@ func (in input) send() (object, error) {
 	if in.ThreadID != "" && !timestamp.MatchString(in.ThreadID) {
 		return nil, errors.New("invalid Slack thread timestamp")
 	}
+	if r := in.Formatted.Reaction; r != nil {
+		if err := in.react(*r); err != nil && in.Text == "" && len(in.Formatted.Files) == 0 {
+			in.Text = "I couldn't react to this message. Check the Slack app's reaction permission."
+		}
+		if in.Text == "" && len(in.Formatted.Files) == 0 {
+			return object{"ok": true}, nil
+		}
+	}
 	if len(in.Files) == 0 {
 		in.Files = in.Formatted.Files
 	}

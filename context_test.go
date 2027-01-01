@@ -89,3 +89,45 @@ func TestContextIntegration(t *testing.T) {
 		t.Error(e)
 	}
 }
+
+func TestReactionFilters(t *testing.T) {
+	in := input{Bot: config{AllowReactions: true, BotUserID: "U3", AllowedUsers: []string{"U1"}}, RawBody: `{"type":"event_callback","team_id":"T1","api_app_id":"A1","event_id":"Ev2","event":{"type":"reaction_removed","user":"U1","item_user":"U3","reaction":"thumbsup","item":{"type":"message","channel":"D1","ts":"123.456"}}}`}
+	events := in.events()
+	if len(events) != 1 || events[0]["reaction"].(object)["action"] != "remove" {
+		t.Fatal(events)
+	}
+	for _, user := range []string{"U3", "U2"} {
+		other := in
+		other.RawBody = strings.Replace(in.RawBody, "U1", user, 1)
+		if len(other.events()) != 0 {
+			t.Fatal("unexpected actor")
+		}
+	}
+	in.Bot.BotUserID = "U4"
+	if len(in.events()) != 0 {
+		t.Fatal("wrong target")
+	}
+}
+
+func TestReactionIntegration(t *testing.T) {
+	if os.Getenv("BOT_SLACK_INTEGRATION") != "1" {
+		t.Skip("requires community/slack")
+	}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.FormValue("channel") != "D1" || r.FormValue("timestamp") != "123.456" || r.FormValue("name") != "thumbsup" || !strings.HasPrefix(r.URL.Path, "/api/reactions.") {
+			t.Error("unexpected reaction request", r.URL.Path)
+		}
+		w.Header().Set("Content-Type", "application/json")
+		fmt.Fprint(w, `{"ok":true}`)
+	}))
+	defer server.Close()
+	t.Setenv("SLACK_API_URL", server.URL+"/api")
+	in := input{Bot: config{AllowReactions: true, Token: "xoxb-fixture"}, ChatID: "D1"}
+	in.Event.ChatID = "D1"
+	in.Event.MessageID = "123.456"
+	for _, op := range []string{"add", "remove"} {
+		if err := in.react(reaction{Action: op, Emoji: "like"}); err != nil {
+			t.Fatal(err)
+		}
+	}
+}

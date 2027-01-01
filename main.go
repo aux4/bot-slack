@@ -16,9 +16,10 @@ import (
 )
 
 type config struct {
-	IncludeContext, AllowFileReplies                 bool
+	IncludeContext, AllowFileReplies, AllowReactions bool
 	SigningSecret, Token, TokenFile, CredentialsFile string
 	TeamID, AppID, BotUserID                         string
+	ReactionDM, ReactionChannels                     *bool
 	AllowedUsers, AllowedChannels                    []string
 }
 type attachment struct {
@@ -27,7 +28,11 @@ type attachment struct {
 	Name string `json:"name,omitempty"`
 }
 type input struct {
-	Formatted                                struct{ Files []replyFile }
+	Formatted struct {
+		Files    []replyFile
+		Reaction *reaction
+	}
+	Event                                    struct{ MessageID, ChatID string }
 	Files                                    []replyFile
 	Bot                                      config
 	Method, RawBody                          string
@@ -42,12 +47,14 @@ type delivery struct {
 	App       string `json:"api_app_id"`
 	ID        string `json:"event_id"`
 	Event     struct {
-		Type, Subtype, User, Channel, Text, Ts string
-		ChannelType                            string `json:"channel_type"`
-		Bot                                    string `json:"bot_id"`
-		Thread                                 string `json:"thread_ts"`
-		Files                                  []attachment
-		Hidden                                 bool
+		Type, Subtype, User, Channel, Text, Ts, Reaction string
+		ItemUser                                         string `json:"item_user"`
+		Item                                             struct{ Type, Channel, Ts string }
+		ChannelType                                      string `json:"channel_type"`
+		Bot                                              string `json:"bot_id"`
+		Thread                                           string `json:"thread_ts"`
+		Files                                            []attachment
+		Hidden                                           bool
 	}
 }
 type object map[string]any
@@ -139,12 +146,39 @@ func (in input) events() []object {
 		return none
 	}
 	e := d.Event
+	isReaction := e.Type == "reaction_added" || e.Type == "reaction_removed"
+	if isReaction {
+		if !b.AllowReactions || b.BotUserID == "" || e.ItemUser != b.BotUserID || e.Item.Type != "message" || !timestamp.MatchString(e.Item.Ts) || !emojiName.MatchString(e.Reaction) {
+			return none
+		}
+		e.Channel = e.Item.Channel
+		enabled := b.ReactionChannels
+		if strings.HasPrefix(e.Channel, "D") {
+			enabled = b.ReactionDM
+		}
+		if enabled != nil && !*enabled {
+			return none
+		}
+	}
 	if e.Hidden || e.Bot != "" || (e.Subtype != "" && e.Subtype != "file_share") || !userID.MatchString(e.User) || e.User == b.BotUserID || !channelID.MatchString(e.Channel) || !allowed(b.AllowedUsers, e.User) || !allowed(b.AllowedChannels, e.Channel) {
 		return none
 	}
 	text := strings.TrimSpace(e.Text)
 	thread := e.Thread
 	switch e.Type {
+	case "reaction_added", "reaction_removed":
+		action := "add"
+		if e.Type == "reaction_removed" {
+			action = "remove"
+		}
+		out := object{"key": d.ID, "kind": "reaction", "userId": e.User, "chatId": e.Channel, "reaction": object{"action": action, "emoji": e.Reaction, "messageId": e.Item.Ts}}
+		if e.Channel[0] != 'D' {
+			out["threadId"] = e.Item.Ts
+		}
+		if b.IncludeContext {
+			out["sender"] = b.sender(d.Team, e.User)
+		}
+		return []object{out}
 	case "message":
 		if e.ChannelType != "im" || e.Channel[0] != 'D' {
 			return none
@@ -178,6 +212,12 @@ func (in input) events() []object {
 		return none
 	}
 	result := object{"key": d.ID, "kind": "message", "chatId": e.Channel, "userId": e.User, "text": text, "files": files}
+	if timestamp.MatchString(e.Ts) {
+		result["messageId"] = e.Ts
+	}
+	if e.Thread != "" {
+		result["replyTo"] = e.Thread
+	}
 	if b.IncludeContext {
 		sender := b.sender(d.Team, e.User)
 		result["sender"] = sender
